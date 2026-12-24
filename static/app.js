@@ -1,4 +1,4 @@
-// Plain UI helper: fill the 24 hourly RPS inputs from a selected template (no formulas).
+// Plain UI helpers only: template filler and Chart.js renderer for precomputed data (no formulas).
 document.addEventListener("click", (event) => {
   const btn = event.target.closest("[data-template-key]");
   if (!btn) return;
@@ -18,3 +18,121 @@ document.addEventListener("click", (event) => {
     el.classList.toggle("active", el === btn);
   });
 });
+
+function formatHourList(hours) {
+  return hours.length ? hours.join(", ") : "None";
+}
+
+function initSimulatorChart() {
+  const dataEl = document.getElementById("simulations-data");
+  const canvas = document.getElementById("scaling-chart");
+  const selector = document.getElementById("sim-selector");
+  if (!dataEl || !canvas || !selector || typeof Chart === "undefined") return;
+
+  const simulations = JSON.parse(dataEl.textContent);
+  const wasteEl = document.getElementById("sim-waste");
+  const savedEl = document.getElementById("sim-saved");
+  const breachEl = document.getElementById("sim-breaches");
+  const overloadedEl = document.getElementById("sim-overloaded");
+
+  const makePointColors = (sim) =>
+    sim.hours.map((h) => (sim.breach_hours.includes(h) ? "#b91c1c" : "#0f766e"));
+  const makePointRadii = (sim) =>
+    sim.hours.map((h) => (sim.breach_hours.includes(h) ? 6 : 2));
+
+  const initial = simulations[selector.value];
+  const chart = new Chart(canvas, {
+    type: "line",
+    data: {
+      labels: initial.hours.map((h) => `${String(h).padStart(2, "0")}:00`),
+      datasets: [
+        {
+          label: "Instances needed",
+          data: initial.need,
+          borderColor: "#1d4ed8",
+          backgroundColor: "rgba(29, 78, 216, 0.10)",
+          borderWidth: 2,
+          stepped: true,
+          fill: true,
+          pointRadius: 2,
+        },
+        {
+          label: "Serving capacity (1h lag)",
+          data: initial.serving,
+          borderColor: "#0f766e",
+          borderWidth: 2,
+          borderDash: [5, 4],
+          stepped: true,
+          fill: false,
+          pointBackgroundColor: makePointColors(initial),
+          pointBorderColor: makePointColors(initial),
+          pointRadius: makePointRadii(initial),
+        },
+        {
+          label: "Fixed peak provisioning",
+          data: initial.fixed,
+          borderColor: "#64748b",
+          borderWidth: 2,
+          borderDash: [2, 4],
+          fill: false,
+          pointRadius: 0,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { precision: 0 },
+          title: { display: true, text: "Instances" },
+        },
+        x: {
+          title: { display: true, text: "Hour of day" },
+        },
+      },
+      plugins: {
+        legend: { position: "bottom" },
+        tooltip: {
+          callbacks: {
+            afterBody: (items) => {
+              const sim = simulations[selector.value];
+              const hour = items[0].dataIndex;
+              if (sim.overloaded_hours.includes(hour)) {
+                return "Status: SLA breach & overloaded";
+              }
+              if (sim.breach_hours.includes(hour)) {
+                return "Status: SLA breach (serving < need)";
+              }
+              return "";
+            },
+          },
+        },
+      },
+    },
+  });
+
+  selector.addEventListener("change", () => {
+    const sim = simulations[selector.value];
+    if (!sim) return;
+
+    wasteEl.textContent = sim.waste_pct;
+    savedEl.textContent = sim.money_saved;
+    breachEl.textContent = formatHourList(sim.breach_hours);
+    breachEl.classList.toggle("text-danger", sim.breach_hours.length > 0);
+    overloadedEl.textContent = formatHourList(sim.overloaded_hours);
+    overloadedEl.classList.toggle("text-danger", sim.overloaded_hours.length > 0);
+
+    chart.data.datasets[0].data = sim.need;
+    chart.data.datasets[1].data = sim.serving;
+    chart.data.datasets[1].pointBackgroundColor = makePointColors(sim);
+    chart.data.datasets[1].pointBorderColor = makePointColors(sim);
+    chart.data.datasets[1].pointRadius = makePointRadii(sim);
+    chart.data.datasets[2].data = sim.fixed;
+    chart.update();
+  });
+}
+
+document.addEventListener("DOMContentLoaded", initSimulatorChart);

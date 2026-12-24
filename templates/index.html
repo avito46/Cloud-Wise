@@ -37,6 +37,146 @@
     · Average traffic: <strong>{{ "{:.1f}".format(recommendation.average_rps).rstrip("0").rstrip(".") }} req/s</strong>
   </p>
 </section>
+
+{% if costs %}
+<section class="card result-card">
+  <h2>Monthly cost comparison (30 days)</h2>
+  <p class="lead table-note">
+    Compute, storage, and transfer are separated per option. Rows that conflict with the recommendation or campus rule are labelled, never hidden.
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Option</th>
+          <th class="num">Compute</th>
+          <th class="num">Storage</th>
+          <th class="num">Transfer</th>
+          <th class="num">Total / month</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for key in ("iaas_on_demand", "iaas_reserved", "paas", "saas", "on_prem") %}
+        {% set opt = costs.options[key] %}
+        <tr class="{% if opt.is_cheapest %}row-cheapest{% endif %}">
+          <td>
+            <strong>{{ opt.label }}</strong>
+            {% if key == "on_prem" %}
+            <div class="subtext">{{ opt.servers }} server{{ "" if opt.servers == 1 else "s" }} (amortised over {{ on_prem_months }} mo + upkeep)</div>
+            {% endif %}
+          </td>
+          <td class="num">{{ opt.compute | inr }}</td>
+          <td class="num">{{ opt.storage | inr }}</td>
+          <td class="num">{{ opt.transfer | inr }}</td>
+          <td class="num"><strong>{{ opt.total | inr }}</strong></td>
+          <td>
+            {% if opt.is_cheapest %}
+            <span class="badge badge-teal">Cheapest</span>
+            {% endif %}
+            {% if opt.conflict %}
+            <span class="badge badge-warn">{{ opt.conflict }}</span>
+            {% elif not opt.is_cheapest %}
+            <span class="badge badge-primary">Compatible</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <details class="size-details">
+    <summary>Show all IaaS VM sizes evaluated (Small, Medium, Large)</summary>
+    <div class="grid size-grid">
+      <div>
+        <h3>On-demand IaaS</h3>
+        <table>
+          <thead>
+            <tr><th>Size</th><th class="num">Compute</th><th class="num">Total</th><th>Pick</th></tr>
+          </thead>
+          <tbody>
+            {% for size_key, sz in costs.options.iaas_on_demand.sizes.items() %}
+            <tr class="{% if size_key == costs.options.iaas_on_demand.size %}row-cheapest{% endif %}">
+              <td>{{ sz.label }}</td>
+              <td class="num">{{ sz.compute | inr }}</td>
+              <td class="num">{{ sz.total | inr }}</td>
+              <td>{% if size_key == costs.options.iaas_on_demand.size %}<span class="badge badge-teal">Cheapest</span>{% else %}—{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>Reserved IaaS (40% off, 720h)</h3>
+        <table>
+          <thead>
+            <tr><th>Size</th><th class="num">Peak</th><th class="num">Total</th><th>Pick</th></tr>
+          </thead>
+          <tbody>
+            {% for size_key, sz in costs.options.iaas_reserved.sizes.items() %}
+            <tr class="{% if size_key == costs.options.iaas_reserved.size %}row-cheapest{% endif %}">
+              <td>{{ sz.label }}</td>
+              <td class="num">{{ sz.peak_instances }}</td>
+              <td class="num">{{ sz.total | inr }}</td>
+              <td>{% if size_key == costs.options.iaas_reserved.size %}<span class="badge badge-teal">Cheapest</span>{% else %}—{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+</section>
+
+<section class="card result-card" id="simulator-section">
+  {% set active_sim = simulations[default_sim_key] %}
+  <div class="result-header">
+    <div>
+      <h2>24-hour elasticity simulator</h2>
+      <p class="lead">Instances needed each hour vs. serving capacity (1-hour lag) and fixed peak provisioning.</p>
+    </div>
+    <div class="sim-select-wrap">
+      <label for="sim-selector">Model / size</label>
+      <select id="sim-selector">
+        {% for sim_key, sim in simulations.items() %}
+        <option value="{{ sim_key }}" {% if sim_key == default_sim_key %}selected{% endif %}>
+          {{ sim.label }} ({{ sim.capacity_rps }} req/s · ₹{{ sim.price_per_hour }}/hr)
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="sim-stats">
+    <div class="stat-tile">
+      <span class="stat-label">Over-provisioning waste</span>
+      <strong class="stat-value" id="sim-waste">{{ active_sim.waste_pct }}</strong>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-label">Money saved / month</span>
+      <strong class="stat-value" id="sim-saved">{{ active_sim.money_saved }}</strong>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-label">SLA breach hours</span>
+      <strong class="stat-value {% if active_sim.breach_hours %}text-danger{% endif %}" id="sim-breaches">
+        {% if active_sim.breach_hours %}{{ active_sim.breach_hours | join(", ") }}{% else %}None{% endif %}
+      </strong>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-label">Overloaded hours</span>
+      <strong class="stat-value {% if active_sim.overloaded_hours %}text-danger{% endif %}" id="sim-overloaded">
+        {% if active_sim.overloaded_hours %}{{ active_sim.overloaded_hours | join(", ") }}{% else %}None{% endif %}
+      </strong>
+    </div>
+  </div>
+
+  <div class="chart-box">
+    <canvas id="scaling-chart" aria-label="24-hour elastic scaling chart" role="img"></canvas>
+  </div>
+  <script id="simulations-data" type="application/json">{{ simulations | tojson }}</script>
+</section>
+{% endif %}
 {% endif %}
 
 <section class="card form-card">
@@ -194,4 +334,10 @@
     </table>
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+{% if simulations %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+{% endif %}
 {% endblock %}

@@ -1,12 +1,71 @@
 """CloudWise Flask application (routes only)."""
 
+from decimal import Decimal, ROUND_HALF_UP
 from flask import Flask, jsonify, render_template, request
 
 import config
-from engine.recommend import DEPLOYMENT_RULES, SERVICE_RULES, recommend
+from engine.costs import compare_costs
+from engine.recommend import DEPLOYMENT_RULES, SERVICE_RULES, conflict_label, recommend
 from validation import validate_workload
 
 app = Flask(__name__)
+
+
+def format_inr(value: Decimal) -> str:
+    """Format a Decimal rupee amount for display (rounded only at display time)."""
+    rounded = value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if rounded == rounded.to_integral_value():
+        return f"₹{int(rounded):,}"
+    return f"₹{rounded:,.2f}"
+
+
+app.jinja_env.filters["inr"] = format_inr
+
+
+def _serialize_simulation(sim: dict) -> dict:
+    return {
+        "mode": sim["mode"],
+        "label": sim["label"],
+        "capacity_rps": sim["capacity_rps"],
+        "price_per_hour": str(sim["price_per_hour"]),
+        "hours": [row["hour"] for row in sim["hourly"]],
+        "need": sim["need"],
+        "serving": sim["serving"],
+        "fixed": [sim["peak_instances"]] * len(sim["hourly"]),
+        "peak_instances": sim["peak_instances"],
+        "waste_pct": f"{sim['waste_pct'].quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)}%",
+        "money_saved": format_inr(sim["money_saved"]),
+        "breach_hours": sim["breach_hours"],
+        "overloaded_hours": sim["overloaded_hours"],
+    }
+
+
+def _build_cost_view(cleaned: dict, rec: dict) -> tuple[dict, dict, str]:
+    costs = compare_costs(
+        rps_curve=cleaned["rps"],
+        users=cleaned["users"],
+        storage_gb=cleaned["storage_gb"],
+        transfer_gb=cleaned["transfer_gb"],
+    )
+
+    # Attach conflict/campus labels without hiding any option row.
+    for key, opt in costs["options"].items():
+        opt["conflict"] = conflict_label(key, cleaned, rec)
+        opt["is_cheapest"] = key == costs["cheapest_overall"]
+
+    # Precompute all 4 simulator modes server-side so JS never performs formulas.
+    simulations = {}
+    for size_key, size_data in costs["options"]["iaas_on_demand"]["sizes"].items():
+        sim_key = f"iaas_{size_key}"
+        simulations[sim_key] = _serialize_simulation(size_data["simulation"])
+    simulations["paas"] = _serialize_simulation(costs["options"]["paas"]["simulation"])
+
+    default_sim_key = (
+        "paas"
+        if rec["service"] == "PaaS"
+        else f"iaas_{costs['options']['iaas_on_demand']['size']}"
+    )
+    return costs, simulations, default_sim_key
 
 
 def _base_context() -> dict:
@@ -48,7 +107,14 @@ def _empty_form() -> dict:
 def home():
     ctx = _base_context()
     if request.method == "GET":
-        ctx.update(form=_empty_form(), errors={}, recommendation=None)
+        ctx.update(
+            form=_empty_form(),
+            errors={},
+            recommendation=None,
+            costs=None,
+            simulations=None,
+            default_sim_key=None,
+        )
         return render_template("index.html", **ctx)
 
     rps_list = request.form.getlist("rps")
@@ -79,13 +145,27 @@ def home():
 
     cleaned, errors = validate_workload(raw_input)
     if errors:
-        ctx.update(form=form_state, errors=errors, recommendation=None)
+        ctx.update(
+            form=form_state,
+            errors=errors,
+            recommendation=None,
+            costs=None,
+            simulations=None,
+            default_sim_key=None,
+        )
         return render_template("index.html", **ctx), 400
 
-    # Keep resolved template curve visible in the 24-hour grid after submit.
     form_state["rps"] = [str(v) for v in cleaned["rps"]]
     rec = recommend(cleaned)
-    ctx.update(form=form_state, errors={}, recommendation=rec)
+    costs, simulations, default_sim_key = _build_cost_view(cleaned, rec)
+    ctx.update(
+        form=form_state,
+        errors={},
+        recommendation=rec,
+        costs=costs,
+        simulations=simulations,
+        default_sim_key=default_sim_key,
+    )
     return render_template("index.html", **ctx)
 
 

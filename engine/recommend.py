@@ -143,3 +143,30 @@ def recommend(workload: dict) -> dict:
         "peak_rps": peak,
         "average_rps": avg,
     }
+
+
+def conflict_label(option_key: str, workload: dict, recommendation: dict) -> str | None:
+    """Return a display label if a cost option conflicts with the campus rule or recommendation."""
+    campus = bool(workload["campus_data"])
+    deployment = recommendation["deployment"]
+    service = recommendation["service"]
+
+    if campus:
+        if option_key == "saas":
+            return "Conflicts with campus rule (data must stay on campus)"
+        if option_key in ("iaas_on_demand", "iaas_reserved", "paas"):
+            if deployment == "private":
+                return "Conflicts with campus rule (public cloud option)"
+            return "Burst overflow only (primary data must stay on campus)"
+        return None
+
+    if option_key == "on_prem":
+        return f"Conflicts with recommendation ({recommendation['deployment_label']} cloud)"
+    if option_key == "saas" and service != "SaaS":
+        reason = "OS control needed" if workload["os_control"] else "custom code needed"
+        return f"Conflicts with recommendation ({reason})"
+    if option_key == "paas" and service == "IaaS":
+        return "Conflicts with recommendation (OS control needed)"
+    if option_key in ("iaas_on_demand", "iaas_reserved") and service != "IaaS":
+        return f"More control than needed (recommended: {service})"
+    return None
