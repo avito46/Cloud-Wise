@@ -7,7 +7,10 @@
         <span class="badge badge-teal">{{ recommendation.deployment_label }} cloud</span>
       </h2>
     </div>
-    <a class="link-subtle" href="{{ url_for('how_we_decide') }}">See all rules →</a>
+    <div class="result-actions no-print">
+      <button type="button" class="btn-chip" data-print-report>Export PDF</button>
+      <a class="link-subtle" href="{{ url_for('how_we_decide') }}">See all rules →</a>
+    </div>
   </div>
   <div class="grid result-grid">
     <div class="reason-box">
@@ -163,4 +166,84 @@
   </div>
   <script id="simulations-data" type="application/json">{{ simulations | tojson }}</script>
 </section>
+
+{% if costs.mixed_plan %}
+{% set mp = costs.mixed_plan %}
+<section class="card result-card">
+  <h2>Automatic mixed IaaS plan (reserved + on-demand)</h2>
+  <p class="lead table-note">
+    Evaluates every reserved base count <code>R = 0..peak</code> across Small, Medium, and Large to find the cheapest combination of reserved base load and on-demand peaks.
+  </p>
+  <div class="sim-stats">
+    <div class="stat-tile">
+      <span class="stat-label">Best mix</span>
+      <strong class="stat-value">{{ mp.reserved_instances }} reserved {{ mp.label }}</strong>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-label">Reserved compute</span>
+      <strong class="stat-value">{{ mp.compute_reserved | inr }}</strong>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-label">On-demand peak compute</span>
+      <strong class="stat-value">{{ mp.compute_on_demand | inr }}</strong>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-label">Total / month (incl. storage + transfer)</span>
+      <strong class="stat-value">{{ mp.total | inr }}</strong>
+    </div>
+  </div>
+  <details class="size-details">
+    <summary>Show best mixed plan per VM size</summary>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Size</th>
+            <th class="num">Reserved (R)</th>
+            <th class="num">Peak</th>
+            <th class="num">Compute</th>
+            <th class="num">Storage</th>
+            <th class="num">Transfer</th>
+            <th class="num">Total / month</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for size_key, sz in mp.sizes.items() %}
+          <tr class="{% if size_key == mp.size %}row-cheapest{% endif %}">
+            <td>{{ sz.label }}</td>
+            <td class="num">{{ sz.reserved_instances }}</td>
+            <td class="num">{{ sz.peak_instances }}</td>
+            <td class="num">{{ sz.compute | inr }}</td>
+            <td class="num">{{ sz.storage | inr }}</td>
+            <td class="num">{{ sz.transfer | inr }}</td>
+            <td class="num"><strong>{{ sz.total | inr }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>
+{% endif %}
+
+{% if costs.break_even %}
+{% set be = costs.break_even %}
+<section class="card result-card">
+  <h2>On-premise break-even chart</h2>
+  <p class="lead table-note">
+    {% if be.break_even_month %}
+      On-premise ({{ costs.options.on_prem.servers }} server{{ "" if costs.options.on_prem.servers == 1 else "s" }}) becomes cheaper than
+      <strong>{{ be.cloud_label }}</strong> ({{ be.cloud_monthly_display }}/mo) at
+      <strong>month {{ be.break_even_month }}</strong>.
+    {% else %}
+      On-premise <strong>never</strong> breaks even against <strong>{{ be.cloud_label }}</strong> ({{ be.cloud_monthly_display }}/mo)
+      because monthly cloud cost does not exceed on-premise upkeep.
+    {% endif %}
+  </p>
+  <div class="chart-box">
+    <canvas id="breakeven-chart" aria-label="On-premise vs cloud cumulative break-even chart" role="img"></canvas>
+  </div>
+  <script id="breakeven-data" type="application/json">{{ be | tojson }}</script>
+</section>
+{% endif %}
 {% endif %}

@@ -49,8 +49,13 @@ STORAGE_PRICE_PER_GB_MONTH = Decimal("2")
 TRANSFER_PRICE_PER_GB = Decimal("5")
 
 # Configurable per option: SaaS bundles storage/transfer; on-prem owns hardware/network
-STORAGE_APPLIES_TO = ("iaas_on_demand", "iaas_reserved", "paas")
-TRANSFER_APPLIES_TO = ("iaas_on_demand", "iaas_reserved", "paas")
+STORAGE_APPLIES_TO = ("iaas_on_demand", "iaas_reserved", "iaas_mixed", "paas")
+TRANSFER_APPLIES_TO = ("iaas_on_demand", "iaas_reserved", "iaas_mixed", "paas")
+
+# Break-even chart horizon defaults
+BREAK_EVEN_DEFAULT_MONTHS = 60
+BREAK_EVEN_EXTRA_MONTHS_AFTER = 24
+BREAK_EVEN_CHART_STEPS = 20
 
 # Recommendation rule thresholds
 HYBRID_PEAK_TO_AVG_RATIO = Decimal("2")

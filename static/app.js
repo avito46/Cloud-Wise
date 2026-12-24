@@ -151,4 +151,75 @@ document.addEventListener("click", (event) => {
   }
 });
 
-document.addEventListener("DOMContentLoaded", initSimulatorChart);
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-print-report]")) {
+    window.print();
+  }
+});
+
+function initBreakEvenChart() {
+  const dataEl = document.getElementById("breakeven-data");
+  const canvas = document.getElementById("breakeven-chart");
+  if (!dataEl || !canvas || typeof Chart === "undefined") return;
+
+  const be = JSON.parse(dataEl.textContent);
+  const crossMonth = be.break_even_month;
+
+  new Chart(canvas, {
+    type: "line",
+    data: {
+      labels: be.months.map((m) => `M${m}`),
+      datasets: [
+        {
+          label: "On-premise cumulative cost",
+          data: be.on_prem_cumulative,
+          borderColor: "#b45309",
+          borderWidth: 2,
+          fill: false,
+          pointRadius: be.months.map((m) => (m === crossMonth ? 6 : 2)),
+          pointBackgroundColor: be.months.map((m) => (m === crossMonth ? "#b91c1c" : "#b45309")),
+        },
+        {
+          label: `${be.cloud_label} cumulative cost`,
+          data: be.cloud_cumulative,
+          borderColor: "#0f766e",
+          borderWidth: 2,
+          fill: false,
+          pointRadius: be.months.map((m) => (m === crossMonth ? 6 : 2)),
+          pointBackgroundColor: be.months.map((m) => (m === crossMonth ? "#b91c1c" : "#0f766e")),
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: "Cumulative cost (₹)" },
+        },
+        x: {
+          title: { display: true, text: "Month" },
+        },
+      },
+      plugins: {
+        legend: { position: "bottom" },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `${ctx.dataset.label}: ₹${Number(ctx.parsed.y).toLocaleString("en-IN")}`,
+            afterBody: (items) => {
+              const month = be.months[items[0].dataIndex];
+              return month === crossMonth ? "Break-even point (on-prem cheaper)" : "";
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  initSimulatorChart();
+  initBreakEvenChart();
+});

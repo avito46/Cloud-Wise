@@ -12,7 +12,7 @@
     · {{ workload.transfer_gb }} GB data out
     · saved {{ scenario.created_at.strftime("%d %b %Y, %H:%M UTC") if scenario.created_at else "" }}
   </p>
-  <div class="share-row">
+  <div class="share-row no-print">
     <input id="share-url" type="text" readonly value="{{ share_url }}" aria-label="Shareable scenario URL">
     <button type="button" class="btn-chip" data-copy-target="share-url">Copy link</button>
     <a class="btn" href="{{ url_for('compare_scenarios', a=scenario.id) }}">Compare with another</a>
@@ -30,7 +30,7 @@
     <div><dt>Shared community</dt><dd>{{ "Yes" if workload.shared_community else "No" }}</dd></div>
     <div><dt>Break-even vs cheapest public cloud</dt><dd>{% if costs.break_even_month %}Month {{ costs.break_even_month }}{% else %}Never{% endif %}</dd></div>
   </dl>
-  <div class="actions">
+  <div class="actions no-print">
     <a class="link-subtle" href="{{ url_for('home') }}">← Create a new scenario</a>
   </div>
 </section>

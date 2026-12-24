@@ -35,6 +35,32 @@ def break_even_month(servers: int, cloud_monthly: Decimal) -> int | None:
     return int(capex // savings_per_month) + 1
 
 
+def break_even_series(servers: int, cloud_monthly: Decimal) -> dict:
+    """Precompute cumulative on-prem vs. cloud costs over months for charting."""
+    cross = break_even_month(servers, cloud_monthly)
+    capex = config.ON_PREM_CAPEX * Decimal(servers)
+    opex = config.ON_PREM_MONTHLY_OPEX * Decimal(servers)
+
+    if cross is None:
+        horizon = config.BREAK_EVEN_DEFAULT_MONTHS
+    else:
+        horizon = max(
+            config.BREAK_EVEN_DEFAULT_MONTHS,
+            cross + config.BREAK_EVEN_EXTRA_MONTHS_AFTER,
+        )
+
+    step = max(1, horizon // config.BREAK_EVEN_CHART_STEPS)
+    months = sorted(set(list(range(0, horizon + 1, step)) + [horizon] + ([cross] if cross else [])))
+
+    return {
+        "break_even_month": cross,
+        "horizon_months": horizon,
+        "months": months,
+        "on_prem_cumulative": [capex + opex * Decimal(m) for m in months],
+        "cloud_cumulative": [cloud_monthly * Decimal(m) for m in months],
+    }
+
+
 def compare_costs(
     rps_curve: Sequence[int | float | str | Decimal],
     users: int,

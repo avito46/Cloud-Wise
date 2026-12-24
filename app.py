@@ -6,7 +6,8 @@ import psycopg
 
 import config
 import db
-from engine.costs import compare_costs
+from engine.costs import break_even_series, compare_costs
+from engine.mixed import find_best_mixed_plan
 from engine.recommend import DEPLOYMENT_RULES, SERVICE_RULES, conflict_label, recommend
 from validation import validate_workload
 
@@ -69,6 +70,19 @@ def _serialize_simulation(sim: dict) -> dict:
     }
 
 
+def _serialize_break_even(series: dict, cloud_label: str, cloud_monthly: Decimal) -> dict:
+    return {
+        "break_even_month": series["break_even_month"],
+        "horizon_months": series["horizon_months"],
+        "cloud_label": cloud_label,
+        "cloud_monthly": _money_num(cloud_monthly),
+        "cloud_monthly_display": format_inr(cloud_monthly),
+        "months": series["months"],
+        "on_prem_cumulative": [_money_num(v) for v in series["on_prem_cumulative"]],
+        "cloud_cumulative": [_money_num(v) for v in series["cloud_cumulative"]],
+    }
+
+
 def _compute_estimate(cleaned: dict) -> tuple[dict, dict, dict, str]:
     rec = recommend(cleaned)
     costs = compare_costs(
@@ -81,6 +95,17 @@ def _compute_estimate(cleaned: dict) -> tuple[dict, dict, dict, str]:
     for key, opt in costs["options"].items():
         opt["conflict"] = conflict_label(key, cleaned, rec)
         opt["is_cheapest"] = key == costs["cheapest_overall"]
+
+    costs["mixed_plan"] = find_best_mixed_plan(
+        rps_curve=cleaned["rps"],
+        storage_gb=cleaned["storage_gb"],
+        transfer_gb=cleaned["transfer_gb"],
+    )
+    cheapest_pub_opt = costs["options"][costs["cheapest_public"]]
+    series = break_even_series(costs["options"]["on_prem"]["servers"], cheapest_pub_opt["total"])
+    costs["break_even"] = _serialize_break_even(
+        series, cheapest_pub_opt["label"], cheapest_pub_opt["total"]
+    )
 
     simulations = {}
     for size_key, size_data in costs["options"]["iaas_on_demand"]["sizes"].items():
@@ -143,6 +168,26 @@ def _estimate_to_json(cleaned: dict, rec: dict, costs: dict, simulations: dict) 
         "cheapest_public": costs["cheapest_public"],
         "cheapest_overall": costs["cheapest_overall"],
         "break_even_month": costs["break_even_month"],
+        "break_even": {
+            "break_even_month": costs["break_even"]["break_even_month"],
+            "cloud_label": costs["break_even"]["cloud_label"],
+            "cloud_monthly": costs["break_even"]["cloud_monthly"],
+            "months": costs["break_even"]["months"],
+            "on_prem_cumulative": costs["break_even"]["on_prem_cumulative"],
+            "cloud_cumulative": costs["break_even"]["cloud_cumulative"],
+        },
+        "mixed_plan": {
+            "size": costs["mixed_plan"]["size"],
+            "label": costs["mixed_plan"]["label"],
+            "reserved_instances": costs["mixed_plan"]["reserved_instances"],
+            "peak_instances": costs["mixed_plan"]["peak_instances"],
+            "compute_reserved": _money_num(costs["mixed_plan"]["compute_reserved"]),
+            "compute_on_demand": _money_num(costs["mixed_plan"]["compute_on_demand"]),
+            "compute": _money_num(costs["mixed_plan"]["compute"]),
+            "storage": _money_num(costs["mixed_plan"]["storage"]),
+            "transfer": _money_num(costs["mixed_plan"]["transfer"]),
+            "total": _money_num(costs["mixed_plan"]["total"]),
+        },
         "simulations": {
             k: {
                 "label": v["label"],

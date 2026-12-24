@@ -13,7 +13,7 @@
 {% if recommendation %}
 {% include "_results.html" %}
 
-<section class="card result-card">
+<section class="card result-card no-print">
   <h2>Save &amp; share this scenario</h2>
   <form method="post" action="{{ url_for('create_scenario') }}" class="save-form">
     <input type="hidden" name="users" value="{{ saved_payload.users }}">
@@ -35,7 +35,7 @@
 </section>
 {% endif %}
 
-<section class="card form-card">
+<section class="card form-card no-print">
   <h2>Describe your workload</h2>
   <form method="post" action="{{ url_for('home') }}" novalidate>
     {% if errors.get("form") %}
@@ -133,7 +133,7 @@
   </form>
 </section>
 
-<section class="grid" aria-label="Active system parameters">
+<section class="grid no-print" aria-label="Active system parameters">
   <div class="card">
     <h2>System parameters</h2>
     <dl class="kv">

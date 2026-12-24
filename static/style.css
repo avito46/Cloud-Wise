@@ -573,3 +573,64 @@ select {
   background: var(--teal-bg);
   font-weight: 600;
 }
+
+.result-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 11px;
+  }
+
+  .site-header,
+  .site-footer,
+  .no-print,
+  .sim-select-wrap {
+    display: none !important;
+  }
+
+  .container {
+    width: 100%;
+    max-width: none;
+  }
+
+  main {
+    padding: 0;
+  }
+
+  .hero,
+  .card {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 0.9rem 1rem;
+    margin-bottom: 0.75rem;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none;
+  }
+
+  .chart-box {
+    height: 220px;
+  }
+
+  .size-details[open] summary,
+  .size-details summary {
+    color: #000;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
