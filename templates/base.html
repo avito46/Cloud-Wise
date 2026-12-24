@@ -4,18 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}CloudWise — Service-Model &amp; Cost Advisor{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="{{ url_for('home') }}">CloudWise</a>
-      <nav aria-label="Primary navigation">
-        <a href="{{ url_for('home') }}">Workload</a>
-        <a href="{{ url_for('compare_scenarios') }}">Compare</a>
-        <a href="{{ url_for('how_we_decide') }}">How we decide</a>
-        <a href="{{ url_for('health') }}">Health JSON</a>
+      <a class="brand" href="{{ url_for('home') }}">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+          </svg>
+        </span>
+        <span>CloudWise</span>
+      </a>
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="{{ url_for('home') }}" class="{% if request.endpoint == 'home' %}is-active{% endif %}">Workload</a>
+        <a href="{{ url_for('compare_scenarios') }}" class="{% if request.endpoint == 'compare_scenarios' %}is-active{% endif %}">Compare</a>
+        <a href="{{ url_for('how_we_decide') }}" class="{% if request.endpoint == 'how_we_decide' %}is-active{% endif %}">How we decide</a>
       </nav>
+      <a class="nav-cta" href="{{ url_for('health') }}">Health JSON <span aria-hidden="true">→</span></a>
     </div>
   </header>
 
@@ -24,8 +34,9 @@
   </main>
 
   <footer class="site-footer">
-    <div class="container">
-      ABES Cloud rate card is fictional. All costs are simulated and nothing is charged.
+    <div class="container footer-inner">
+      <span><strong>CloudWise</strong> · Problem 2 · ABES Cloud Advisor</span>
+      <span>Fictional rate card — all costs are simulated and nothing is charged.</span>
     </div>
   </footer>
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>

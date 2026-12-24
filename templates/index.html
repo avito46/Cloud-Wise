@@ -1,13 +1,38 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="hero">
-  <p class="eyebrow">Problem {{ problem_number }} · CloudWise</p>
-  <h1>Cloud service-model &amp; cost advisor</h1>
+<section class="hero hero-centered">
+  <span class="eyebrow-pill">Problem {{ problem_number }} · CloudWise</span>
+  <h1>Cloud<br>Insight</h1>
   <p class="lead">
-    Enter your workload profile below to get a transparent service-model and deployment-model
-    recommendation built from the ABES Cloud rules.
+    Recommend the right service model, compare five monthly pricing options,
+    and simulate <span class="lime-underline">24-hour elastic scaling</span> on the ABES Cloud rate card.
   </p>
+  <div class="hero-cta-row no-print">
+    <a class="btn btn-lg" href="#workload-form">Start Your Estimate <span class="btn-arrow" aria-hidden="true">→</span></a>
+    <a class="btn-outline" href="{{ url_for('how_we_decide') }}">How we decide</a>
+  </div>
+  <div class="trust-strip" aria-label="Active simulation standards">
+    <div class="trust-item">
+      <strong>{{ target_pct }}%</strong>
+      <span>Target utilisation</span>
+    </div>
+    <span class="trust-divider" aria-hidden="true"></span>
+    <div class="trust-item">
+      <strong>{{ scale_up_delay }}h</strong>
+      <span>Scale-up lag</span>
+    </div>
+    <span class="trust-divider" aria-hidden="true"></span>
+    <div class="trust-item">
+      <strong>5</strong>
+      <span>Pricing models</span>
+    </div>
+    <span class="trust-divider" aria-hidden="true"></span>
+    <div class="trust-item">
+      <strong>{{ min_instances }} min</strong>
+      <span>Instances / hour</span>
+    </div>
+  </div>
 </section>
 
 {% if recommendation %}
@@ -58,8 +83,11 @@
   </form>
 </section>
 
-<section class="card form-card no-print">
-  <h2>Describe your workload</h2>
+<section class="card form-card no-print" id="workload-form">
+  <div class="section-heading">
+    <h2>Describe your workload</h2>
+    <p class="lead table-note">Enter your users, storage, transfer, and 24-hour traffic curve — or pick a ready template.</p>
+  </div>
   <form method="post" action="{{ url_for('home') }}" novalidate>
     {% if errors.get("form") %}
     <p class="field-error" role="alert">{{ errors["form"] }}</p>
