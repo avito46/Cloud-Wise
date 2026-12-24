@@ -135,4 +135,20 @@ function initSimulatorChart() {
   });
 }
 
+document.addEventListener("click", (event) => {
+  const copyBtn = event.target.closest("[data-copy-target]");
+  if (!copyBtn) return;
+  const target = document.getElementById(copyBtn.dataset.copyTarget);
+  if (!target) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(target.value).then(() => {
+      const prev = copyBtn.textContent;
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => { copyBtn.textContent = prev; }, 1500);
+    });
+  } else {
+    target.select();
+  }
+});
+
 document.addEventListener("DOMContentLoaded", initSimulatorChart);

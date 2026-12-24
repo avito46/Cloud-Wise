@@ -537,3 +537,39 @@ select {
   height: 300px;
   width: 100%;
 }
+
+.save-form,
+.compare-form,
+.share-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.share-row {
+  margin-top: 1rem;
+  align-items: center;
+}
+
+.share-row input[type="text"] {
+  flex: 1;
+  min-width: 220px;
+}
+
+.save-name-field {
+  flex: 1;
+  min-width: 220px;
+  margin-bottom: 0;
+}
+
+.compare-form .field {
+  flex: 1;
+  min-width: 220px;
+  margin-bottom: 0;
+}
+
+.cell-cheapest {
+  background: var(--teal-bg);
+  font-weight: 600;
+}

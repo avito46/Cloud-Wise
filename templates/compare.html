@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Compare scenarios — CloudWise{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Side-by-side</p>
+  <h1>Compare two saved scenarios</h1>
+  <p class="lead">Pick any two saved scenarios from Neon Postgres to compare their recommendations, costs, and scaling trade-offs.</p>
+</section>
+
+<section class="card result-card">
+  {% if scenarios %}
+  <form method="get" action="{{ url_for('compare_scenarios') }}" class="compare-form">
+    <div class="field">
+      <label for="compare-a">Scenario A</label>
+      <select id="compare-a" name="a">
+        <option value="">Select scenario A…</option>
+        {% for s in scenarios %}
+        <option value="{{ s.id }}" {% if s.id == id_a %}selected{% endif %}>{{ s.name }} ({{ s.id[:6] }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="compare-b">Scenario B</label>
+      <select id="compare-b" name="b">
+        <option value="">Select scenario B…</option>
+        {% for s in scenarios %}
+        <option value="{{ s.id }}" {% if s.id == id_b %}selected{% endif %}>{{ s.name }} ({{ s.id[:6] }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="compare-btn-wrap">
+      <button type="submit" class="btn">Compare</button>
+    </div>
+  </form>
+  {% else %}
+  <p class="lead">No saved scenarios yet. <a href="{{ url_for('home') }}">Estimate and save a workload</a> to compare two scenarios here.</p>
+  {% endif %}
+
+  {% if compare_error %}
+  <p class="field-error" role="alert">{{ compare_error }}</p>
+  {% endif %}
+</section>
+
+{% if compared %}
+{% set a = compared.a %}
+{% set b = compared.b %}
+<section class="card result-card">
+  <h2>Comparison summary</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th><a href="{{ url_for('view_scenario', scenario_id=a.record.id) }}">{{ a.record.name }}</a></th>
+          <th><a href="{{ url_for('view_scenario', scenario_id=b.record.id) }}">{{ b.record.name }}</a></th>
+          <th class="num">Difference (B − A)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Recommendation</td>
+          <td><span class="badge badge-primary">{{ a.rec.service_label }}</span> <span class="badge badge-teal">{{ a.rec.deployment_label }}</span></td>
+          <td><span class="badge badge-primary">{{ b.rec.service_label }}</span> <span class="badge badge-teal">{{ b.rec.deployment_label }}</span></td>
+          <td class="num">—</td>
+        </tr>
+        <tr>
+          <td>Users</td>
+          <td>{{ a.workload.users }}</td>
+          <td>{{ b.workload.users }}</td>
+          <td class="num">{{ b.workload.users - a.workload.users }}</td>
+        </tr>
+        <tr>
+          <td>Storage / Data out (GB)</td>
+          <td>{{ a.workload.storage_gb }} / {{ a.workload.transfer_gb }}</td>
+          <td>{{ b.workload.storage_gb }} / {{ b.workload.transfer_gb }}</td>
+          <td class="num">—</td>
+        </tr>
+        <tr>
+          <td>Peak / Avg RPS</td>
+          <td>{{ "{:.1f}".format(a.rec.peak_rps).rstrip("0").rstrip(".") }} / {{ "{:.1f}".format(a.rec.average_rps).rstrip("0").rstrip(".") }}</td>
+          <td>{{ "{:.1f}".format(b.rec.peak_rps).rstrip("0").rstrip(".") }} / {{ "{:.1f}".format(b.rec.average_rps).rstrip("0").rstrip(".") }}</td>
+          <td class="num">—</td>
+        </tr>
+        {% for key in compared.option_keys %}
+        {% set oa = a.costs.options[key] %}
+        {% set ob = b.costs.options[key] %}
+        <tr>
+          <td><strong>{{ oa.label }}</strong></td>
+          <td class="{% if oa.is_cheapest %}cell-cheapest{% endif %}">{{ oa.total | inr }}</td>
+          <td class="{% if ob.is_cheapest %}cell-cheapest{% endif %}">{{ ob.total | inr }}</td>
+          <td class="num">
+            {% set diff = ob.total - oa.total %}
+            {% if diff > 0 %}+{% endif %}{{ diff | inr }}
+          </td>
+        </tr>
+        {% endfor %}
+        <tr>
+          <td>Default simulator waste %</td>
+          <td>{{ a.sim.waste_pct }}</td>
+          <td>{{ b.sim.waste_pct }}</td>
+          <td class="num">—</td>
+        </tr>
+        <tr>
+          <td>Default simulator SLA breaches</td>
+          <td>{% if a.sim.breach_hours %}{{ a.sim.breach_hours | join(", ") }}{% else %}None{% endif %}</td>
+          <td>{% if b.sim.breach_hours %}{{ b.sim.breach_hours | join(", ") }}{% else %}None{% endif %}</td>
+          <td class="num">—</td>
+        </tr>
+        <tr>
+          <td>Break-even vs cheapest public</td>
+          <td>{% if a.costs.break_even_month %}Month {{ a.costs.break_even_month }}{% else %}Never{% endif %}</td>
+          <td>{% if b.costs.break_even_month %}Month {{ b.costs.break_even_month }}{% else %}Never{% endif %}</td>
+          <td class="num">—</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
