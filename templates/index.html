@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Problem {{ problem_number }} · CloudWise</p>
+  <h1>Cloud service-model &amp; cost advisor</h1>
+  <p class="lead">
+    Compare IaaS, PaaS, SaaS, and on-premise deployments using the ABES Cloud rate card
+    and simulate elastic scaling across a 24-hour traffic curve.
+  </p>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('health') }}">Check /health endpoint</a>
+  </div>
+</section>
+
+<section class="grid" aria-label="Active system parameters">
+  <div class="card">
+    <h2>System parameters</h2>
+    <dl class="kv">
+      <div><dt>Target utilisation</dt><dd>{{ target_pct }}% per instance</dd></div>
+      <div><dt>Minimum instances</dt><dd>{{ min_instances }} at every hour</dd></div>
+      <div><dt>Scale-up delay</dt><dd>{{ scale_up_delay }} hour</dd></div>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h2>ABES Cloud rate card</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Option</th>
+          <th>Price</th>
+          <th>Capacity</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for size in iaas_sizes.values() %}
+        <tr>
+          <td>IaaS VM {{ size.label }} ({{ size.specs }})</td>
+          <td>₹{{ size.price_per_hour }}/hr</td>
+          <td>{{ size.capacity_rps }} req/s</td>
+        </tr>
+        {% endfor %}
+        <tr>
+          <td>PaaS app instance</td>
+          <td>₹{{ paas_price }}/hr</td>
+          <td>{{ paas_capacity }} req/s</td>
+        </tr>
+        <tr>
+          <td>SaaS subscription</td>
+          <td>₹{{ saas_price }}/user/mo</td>
+          <td>Unlimited</td>
+        </tr>
+        <tr>
+          <td>On-premise server</td>
+          <td>₹{{ "{:,.0f}".format(on_prem_capex) }}/{{ on_prem_months }} mo + ₹{{ "{:,.0f}".format(on_prem_opex) }}/mo</td>
+          <td>{{ on_prem_capacity }} req/s</td>
+        </tr>
+        <tr>
+          <td>Storage</td>
+          <td>₹{{ storage_price }}/GB-month</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>Data transfer out</td>
+          <td>₹{{ transfer_price }}/GB</td>
+          <td>—</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
