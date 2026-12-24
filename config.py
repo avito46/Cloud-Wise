@@ -129,5 +129,20 @@ def get_commit_sha() -> str:
     return sha[:7]
 
 
+# Optional AI helper (Hugging Face OpenAI-compatible router, free account, no card)
+HF_API_URL = "https://router.huggingface.co/v1/chat/completions"
+HF_DEFAULT_MODEL = "meta-llama/Llama-3.1-8B-Instruct"
+HF_TIMEOUT_SECONDS = 15
+MAX_DESCRIPTION_LEN = 1000
+
+
 def get_database_url() -> str:
     return os.environ.get("DATABASE_URL", "").strip()
+
+
+def get_hf_token() -> str:
+    return os.environ.get("HF_TOKEN", "").strip()
+
+
+def get_hf_model() -> str:
+    return os.environ.get("HF_MODEL", "").strip() or HF_DEFAULT_MODEL

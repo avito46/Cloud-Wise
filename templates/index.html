@@ -36,6 +36,29 @@
 {% endif %}
 
 <section class="card form-card no-print">
+  <h2>Describe your workload with AI <span class="badge badge-primary">Optional</span></h2>
+  <p class="lead table-note">
+    Write your workload in plain English to draft the form below using a free, card-free Hugging Face model.
+    You review every value before calculating.
+  </p>
+  <form method="post" action="{{ url_for('describe_workload') }}" class="ai-form" novalidate>
+    <div class="field {% if ai_error %}has-error{% endif %}">
+      <label for="ai-description">Plain-English description</label>
+      <textarea
+        id="ai-description"
+        name="description"
+        rows="2"
+        maxlength="{{ max_description_len }}"
+        placeholder="e.g. A college ERP for 120 students, data must stay on campus, busy 9am–5pm peaking around 250 req/s, 40 GB storage, 80 GB transfer, custom code."
+      >{{ ai_description }}</textarea>
+      {% if ai_error %}<span class="field-error" role="alert">{{ ai_error }}</span>{% endif %}
+      {% if ai_notice %}<span class="field-notice" role="status">{{ ai_notice }}</span>{% endif %}
+    </div>
+    <button type="submit" class="btn-chip btn-ai">Fill form with AI</button>
+  </form>
+</section>
+
+<section class="card form-card no-print">
   <h2>Describe your workload</h2>
   <form method="post" action="{{ url_for('home') }}" novalidate>
     {% if errors.get("form") %}

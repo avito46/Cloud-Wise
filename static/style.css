@@ -581,6 +581,46 @@ select {
   flex-wrap: wrap;
 }
 
+.ai-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+textarea {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  resize: vertical;
+}
+
+textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.has-error textarea {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.btn-ai {
+  align-self: flex-start;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+}
+
+.field-notice {
+  color: var(--teal);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
 @media print {
   @page {
     size: A4 portrait;

@@ -6,6 +6,7 @@ import psycopg
 
 import config
 import db
+from ai_parser import parse_workload_description
 from engine.costs import break_even_series, compare_costs
 from engine.mixed import find_best_mixed_plan
 from engine.recommend import DEPLOYMENT_RULES, SERVICE_RULES, conflict_label, recommend
@@ -253,6 +254,7 @@ def _base_context() -> dict:
         "on_prem_capacity": config.ON_PREM_CAPACITY_RPS,
         "storage_price": config.STORAGE_PRICE_PER_GB_MONTH,
         "transfer_price": config.TRANSFER_PRICE_PER_GB,
+        "max_description_len": config.MAX_DESCRIPTION_LEN,
     }
 
 
@@ -270,6 +272,20 @@ def _empty_form() -> dict:
     }
 
 
+def _form_from_cleaned(cleaned: dict) -> dict:
+    return {
+        "users": str(cleaned["users"]),
+        "storage_gb": str(cleaned["storage_gb"]),
+        "transfer_gb": str(cleaned["transfer_gb"]),
+        "rps": [str(v) for v in cleaned["rps"]],
+        "template": "",
+        "os_control": cleaned["os_control"],
+        "campus_data": cleaned["campus_data"],
+        "custom_code": cleaned["custom_code"],
+        "shared_community": cleaned["shared_community"],
+    }
+
+
 def _render_error(code: int, title: str, message: str):
     return render_template("error.html", code=code, title=title, message=message), code
 
@@ -277,6 +293,11 @@ def _render_error(code: int, title: str, message: str):
 @app.route("/", methods=["GET", "POST"])
 def home():
     ctx = _base_context()
+    ctx.update(
+        ai_description="",
+        ai_error=None,
+        ai_notice=None,
+    )
     if request.method == "GET":
         ctx.update(
             form=_empty_form(),
@@ -428,6 +449,46 @@ def compare_scenarios():
         ),
         status,
     )
+
+
+@app.post("/describe")
+def describe_workload():
+    """Fill the manual workload form from plain English for user review (no auto-calculation)."""
+    description = request.form.get("description", "")
+    cleaned, error, status = parse_workload_description(description)
+
+    ctx = _base_context()
+    ctx.update(
+        errors={},
+        recommendation=None,
+        costs=None,
+        simulations=None,
+        default_sim_key=None,
+        saved_payload=None,
+        ai_description=description,
+    )
+    if error:
+        ctx.update(form=_empty_form(), ai_error=error, ai_notice=None)
+        return render_template("index.html", **ctx), status
+
+    ctx.update(
+        form=_form_from_cleaned(cleaned),
+        ai_error=None,
+        ai_notice="Draft filled from your description. Review every field below, then click Get recommendation.",
+    )
+    return render_template("index.html", **ctx), 200
+
+
+@app.post("/api/describe")
+def api_describe():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or not isinstance(payload.get("description"), str):
+        return jsonify({"error": "Provide a JSON object with a string 'description' field."}), 400
+
+    cleaned, error, status = parse_workload_description(payload["description"])
+    if error:
+        return jsonify({"error": error}), status
+    return jsonify({"workload": _payload_for_storage(cleaned)}), 200
 
 
 @app.post("/api/estimate")
