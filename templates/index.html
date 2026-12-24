@@ -184,61 +184,77 @@
   </form>
 </section>
 
-<section class="grid no-print" aria-label="Active system parameters">
-  <div class="card">
-    <h2>System parameters</h2>
-    <dl class="kv">
-      <div><dt>Target utilisation</dt><dd>{{ target_pct }}% per instance</dd></div>
-      <div><dt>Minimum instances</dt><dd>{{ min_instances }} at every hour</dd></div>
-      <div><dt>Scale-up delay</dt><dd>{{ scale_up_delay }} hour</dd></div>
-    </dl>
+<section class="rate-showcase no-print" aria-label="Active system parameters and rate card">
+  <div class="bento-stats">
+    <div class="bento-stat bento-mint">
+      <span class="bento-tag">Target load</span>
+      <strong class="bento-num">{{ target_pct }}%</strong>
+      <span class="bento-caption">Utilisation cap per instance</span>
+    </div>
+    <div class="bento-stat bento-lime">
+      <span class="bento-tag">Minimum</span>
+      <strong class="bento-num">{{ min_instances }}</strong>
+      <span class="bento-caption">Instance active every hour</span>
+    </div>
+    <div class="bento-stat bento-white">
+      <span class="bento-tag">Scale-up lag</span>
+      <strong class="bento-num">{{ scale_up_delay }} hr</strong>
+      <span class="bento-caption">Serves traffic next hour</span>
+    </div>
   </div>
 
   <div class="card">
-    <h2>ABES Cloud rate card</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Option</th>
-          <th>Price</th>
-          <th>Capacity</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for size in iaas_sizes.values() %}
-        <tr>
-          <td>IaaS VM {{ size.label }} ({{ size.specs }})</td>
-          <td>₹{{ size.price_per_hour }}/hr</td>
-          <td>{{ size.capacity_rps }} req/s</td>
-        </tr>
-        {% endfor %}
-        <tr>
-          <td>PaaS app instance</td>
-          <td>₹{{ paas_price }}/hr</td>
-          <td>{{ paas_capacity }} req/s</td>
-        </tr>
-        <tr>
-          <td>SaaS subscription</td>
-          <td>₹{{ saas_price }}/user/mo</td>
-          <td>Unlimited</td>
-        </tr>
-        <tr>
-          <td>On-premise server</td>
-          <td>₹{{ "{:,.0f}".format(on_prem_capex) }}/{{ on_prem_months }} mo + ₹{{ "{:,.0f}".format(on_prem_opex) }}/mo</td>
-          <td>{{ on_prem_capacity }} req/s</td>
-        </tr>
-        <tr>
-          <td>Storage</td>
-          <td>₹{{ storage_price }}/GB-month</td>
-          <td>—</td>
-        </tr>
-        <tr>
-          <td>Data transfer out</td>
-          <td>₹{{ transfer_price }}/GB</td>
-          <td>—</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="section-heading">
+      <span class="eyebrow-pill">ABES Cloud · Fictional rate card</span>
+      <h2>Pricing models at a glance</h2>
+      <p class="lead table-note">All prices live in <code>config.py</code> — nothing is really charged.</p>
+    </div>
+    <div class="rate-grid">
+      {% for size in iaas_sizes.values() %}
+      <div class="rate-tile">
+        <span class="rate-kind">IaaS VM · {{ size.label }}</span>
+        <strong class="rate-price">₹{{ size.price_per_hour }}<small>/hr</small></strong>
+        <div class="rate-meta">
+          <span class="badge badge-primary">{{ size.capacity_rps }} req/s</span>
+          <span class="rate-spec">{{ size.specs }}</span>
+        </div>
+      </div>
+      {% endfor %}
+
+      <div class="rate-tile rate-tile-mint">
+        <span class="rate-kind">PaaS app instance</span>
+        <strong class="rate-price">₹{{ paas_price }}<small>/hr</small></strong>
+        <div class="rate-meta">
+          <span class="badge badge-teal">{{ paas_capacity }} req/s</span>
+          <span class="rate-spec">+1 instance/hr</span>
+        </div>
+      </div>
+
+      <div class="rate-tile rate-tile-lime">
+        <span class="rate-kind">SaaS subscription</span>
+        <strong class="rate-price">₹{{ saas_price }}<small>/user/mo</small></strong>
+        <div class="rate-meta">
+          <span class="badge badge-primary">Unlimited</span>
+          <span class="rate-spec">Storage bundled</span>
+        </div>
+      </div>
+
+      <div class="rate-tile rate-tile-dark">
+        <span class="rate-kind">On-premise server</span>
+        <strong class="rate-price">₹{{ "{:,.0f}".format(on_prem_capex) }}<small>/{{ on_prem_months }}mo</small></strong>
+        <div class="rate-meta">
+          <span class="rate-spec-light">+ ₹{{ "{:,.0f}".format(on_prem_opex) }}/mo upkeep · {{ on_prem_capacity }} req/s</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="extras-strip">
+      <span><strong>Storage:</strong> ₹{{ storage_price }}/GB-month</span>
+      <span class="trust-divider" aria-hidden="true"></span>
+      <span><strong>Data transfer out:</strong> ₹{{ transfer_price }}/GB</span>
+      <span class="trust-divider" aria-hidden="true"></span>
+      <span><strong>Reserved IaaS:</strong> 40% off · billed all 720 hrs/mo</span>
+    </div>
   </div>
 </section>
 {% endblock %}
