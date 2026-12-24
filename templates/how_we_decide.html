@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}How we decide — CloudWise{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Transparent rules</p>
+  <h1>How we decide</h1>
+  <p class="lead">
+    Every recommendation is produced directly by the rule tables below (first match wins).
+    This page is generated from the exact same rule lists that the recommendation engine executes.
+  </p>
+</section>
+
+<section class="grid rules-grid">
+  <div class="card">
+    <h2>Deployment model rules</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Condition</th>
+          <th>Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rule in deployment_rules %}
+        <tr>
+          <td>{{ rule.order }}</td>
+          <td>{{ rule.condition }}</td>
+          <td><span class="badge badge-teal">{{ rule.label }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Service model rules</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Condition</th>
+          <th>Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rule in service_rules %}
+        <tr>
+          <td>{{ rule.order }}</td>
+          <td>{{ rule.condition }}</td>
+          <td><span class="badge badge-primary">{{ rule.label }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card assumptions-card">
+  <h2>Calculation assumptions</h2>
+  <p class="lead">
+    Active parameters: target utilisation <strong>{{ target_pct }}%</strong>,
+    minimum <strong>{{ min_instances }}</strong> instance per hour,
+    scale-up delay <strong>{{ scale_up_delay }}</strong> hour.
+    Where the problem statement left room for interpretation, CloudWise uses these explicit rules:
+  </p>
+  <dl class="assumption-list">
+    {% for title, detail in assumptions %}
+    <div>
+      <dt>{{ title }}</dt>
+      <dd>{{ detail }}</dd>
+    </div>
+    {% endfor %}
+  </dl>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('home') }}">Back to workload form</a>
+  </div>
+</section>
+{% endblock %}

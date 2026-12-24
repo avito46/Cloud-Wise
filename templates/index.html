@@ -5,12 +5,136 @@
   <p class="eyebrow">Problem {{ problem_number }} · CloudWise</p>
   <h1>Cloud service-model &amp; cost advisor</h1>
   <p class="lead">
-    Compare IaaS, PaaS, SaaS, and on-premise deployments using the ABES Cloud rate card
-    and simulate elastic scaling across a 24-hour traffic curve.
+    Enter your workload profile below to get a transparent service-model and deployment-model
+    recommendation built from the ABES Cloud rules.
   </p>
-  <div class="actions">
-    <a class="btn" href="{{ url_for('health') }}">Check /health endpoint</a>
+</section>
+
+{% if recommendation %}
+<section class="card result-card" aria-live="polite">
+  <div class="result-header">
+    <div>
+      <p class="eyebrow">Recommendation</p>
+      <h2>
+        <span class="badge badge-primary">{{ recommendation.service_label }}</span>
+        <span class="badge badge-teal">{{ recommendation.deployment_label }} cloud</span>
+      </h2>
+    </div>
+    <a class="link-subtle" href="{{ url_for('how_we_decide') }}">See all rules →</a>
   </div>
+  <div class="grid result-grid">
+    <div class="reason-box">
+      <h3>Service model (rule {{ recommendation.service_rule }})</h3>
+      <p>{{ recommendation.service_reason }}</p>
+    </div>
+    <div class="reason-box">
+      <h3>Deployment model (rule {{ recommendation.deployment_rule }})</h3>
+      <p>{{ recommendation.deployment_reason }}</p>
+    </div>
+  </div>
+  <p class="stats-line">
+    Peak traffic: <strong>{{ "{:.1f}".format(recommendation.peak_rps).rstrip("0").rstrip(".") }} req/s</strong>
+    · Average traffic: <strong>{{ "{:.1f}".format(recommendation.average_rps).rstrip("0").rstrip(".") }} req/s</strong>
+  </p>
+</section>
+{% endif %}
+
+<section class="card form-card">
+  <h2>Describe your workload</h2>
+  <form method="post" action="{{ url_for('home') }}" novalidate>
+    {% if errors.get("form") %}
+    <p class="field-error" role="alert">{{ errors["form"] }}</p>
+    {% endif %}
+
+    <div class="form-row">
+      <div class="field {% if errors.get('users') %}has-error{% endif %}">
+        <label for="users">Users</label>
+        <input id="users" name="users" type="text" inputmode="numeric" value="{{ form.users }}" placeholder="e.g. 100">
+        {% if errors.get("users") %}<span class="field-error" role="alert">{{ errors["users"] }}</span>{% endif %}
+      </div>
+
+      <div class="field {% if errors.get('storage_gb') %}has-error{% endif %}">
+        <label for="storage_gb">Storage (GB-month)</label>
+        <input id="storage_gb" name="storage_gb" type="text" inputmode="decimal" value="{{ form.storage_gb }}" placeholder="e.g. 50">
+        {% if errors.get("storage_gb") %}<span class="field-error" role="alert">{{ errors["storage_gb"] }}</span>{% endif %}
+      </div>
+
+      <div class="field {% if errors.get('transfer_gb') %}has-error{% endif %}">
+        <label for="transfer_gb">Data transfer out (GB)</label>
+        <input id="transfer_gb" name="transfer_gb" type="text" inputmode="decimal" value="{{ form.transfer_gb }}" placeholder="e.g. 100">
+        {% if errors.get("transfer_gb") %}<span class="field-error" role="alert">{{ errors["transfer_gb"] }}</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="field {% if errors.get('rps') or errors.get('template') %}has-error{% endif %}">
+      <div class="rps-header">
+        <label for="rps-0">24-hour traffic curve (req/s per hour)</label>
+        <div class="template-bar" role="group" aria-label="Traffic templates">
+          <span class="template-label">Templates:</span>
+          {% for key, tpl in templates.items() %}
+          <button
+            type="button"
+            class="btn-chip {% if form.template == key %}active{% endif %}"
+            data-template-key="{{ key }}"
+            data-rps='{{ tpl.rps | tojson }}'
+            title="{{ tpl.description }}"
+          >{{ tpl.label }}</button>
+          {% endfor %}
+        </div>
+      </div>
+      <input type="hidden" id="template-input" name="template" value="{{ form.template }}">
+      {% if errors.get("template") %}<span class="field-error" role="alert">{{ errors["template"] }}</span>{% endif %}
+
+      <div class="rps-grid">
+        {% for h in hours %}
+        <div class="rps-cell">
+          <label for="rps-{{ h }}">{{ "%02d" | format(h) }}:00</label>
+          <input
+            id="rps-{{ h }}"
+            name="rps"
+            type="text"
+            inputmode="decimal"
+            value="{{ form.rps[h] }}"
+            placeholder="0"
+          >
+        </div>
+        {% endfor %}
+      </div>
+      {% if errors.get("rps") %}<span class="field-error" role="alert">{{ errors["rps"] }}</span>{% endif %}
+    </div>
+
+    <fieldset class="checkbox-group">
+      <legend>Workload requirements</legend>
+
+      <label class="check-item {% if errors.get('os_control') %}has-error{% endif %}">
+        <input type="checkbox" name="os_control" {% if form.os_control %}checked{% endif %}>
+        <span><strong>OS-level control needed</strong> — full VM / root access required</span>
+      </label>
+      {% if errors.get("os_control") %}<span class="field-error" role="alert">{{ errors["os_control"] }}</span>{% endif %}
+
+      <label class="check-item {% if errors.get('campus_data') %}has-error{% endif %}">
+        <input type="checkbox" name="campus_data" {% if form.campus_data %}checked{% endif %}>
+        <span><strong>Data must stay on campus</strong> — residency / compliance constraint</span>
+      </label>
+      {% if errors.get("campus_data") %}<span class="field-error" role="alert">{{ errors["campus_data"] }}</span>{% endif %}
+
+      <label class="check-item {% if errors.get('custom_code') %}has-error{% endif %}">
+        <input type="checkbox" name="custom_code" {% if form.custom_code %}checked{% endif %}>
+        <span><strong>Custom code needed</strong> — deploying your own application code</span>
+      </label>
+      {% if errors.get("custom_code") %}<span class="field-error" role="alert">{{ errors["custom_code"] }}</span>{% endif %}
+
+      <label class="check-item {% if errors.get('shared_community') %}has-error{% endif %}">
+        <input type="checkbox" name="shared_community" {% if form.shared_community %}checked{% endif %}>
+        <span><strong>Shared community</strong> — shared by several colleges or organisations with common needs</span>
+      </label>
+      {% if errors.get("shared_community") %}<span class="field-error" role="alert">{{ errors["shared_community"] }}</span>{% endif %}
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit" class="btn">Get recommendation</button>
+    </div>
+  </form>
 </section>
 
 <section class="grid" aria-label="Active system parameters">

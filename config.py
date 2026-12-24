@@ -52,6 +52,68 @@ TRANSFER_PRICE_PER_GB = Decimal("5")
 STORAGE_APPLIES_TO = ("iaas_on_demand", "iaas_reserved", "paas")
 TRANSFER_APPLIES_TO = ("iaas_on_demand", "iaas_reserved", "paas")
 
+# Recommendation rule thresholds
+HYBRID_PEAK_TO_AVG_RATIO = Decimal("2")
+
+# Validation limits (shared by form and API)
+MAX_USERS = 1_000_000
+MAX_RPS = Decimal("100000")
+MAX_STORAGE_GB = Decimal("1000000")
+MAX_TRANSFER_GB = Decimal("1000000")
+MAX_NUMBER_STR_LEN = 40
+
+# Workload traffic templates (24 hourly RPS values, 0..23)
+TRAFFIC_TEMPLATES = {
+    "college_erp": {
+        "label": "College ERP",
+        "description": "Quiet night, busy 9–17 campus portal hours, moderate evening.",
+        "rps": [
+            10, 10, 10, 10, 10, 15, 25, 60,
+            140, 260, 300, 280, 250, 240, 260, 270,
+            220, 150, 100, 75, 55, 35, 20, 15,
+        ],
+    },
+    "food_delivery": {
+        "label": "Food delivery",
+        "description": "Sharp lunch (12–14) and dinner (19–22) ordering spikes.",
+        "rps": [
+            40, 25, 15, 10, 10, 15, 30, 60,
+            80, 90, 120, 210, 320, 280, 140, 100,
+            130, 190, 280, 420, 390, 260, 140, 70,
+        ],
+    },
+    "event_registration": {
+        "label": "Event registration",
+        "description": "Low baseline with a sudden registration-open burst at 9:00.",
+        "rps": [
+            15, 10, 10, 10, 10, 15, 25, 45,
+            120, 500, 480, 320, 180, 140, 120, 100,
+            90, 80, 65, 50, 40, 30, 20, 15,
+        ],
+    },
+}
+
+# Calculation assumptions surfaced transparently on /how-we-decide
+CALCULATION_ASSUMPTIONS = (
+    (
+        "PaaS scale-up rate ('one instance at a time')",
+        "provisioned[h] = min(need[h], provisioned[h-1] + 1). Scale-down is immediate, "
+        "and the 24-hour day repeats (hour 0 follows hour 23) iterated until stable.",
+    ),
+    (
+        "SLA breach definition",
+        "An hour is an SLA breach whenever serving[h] < need[h], where "
+        "serving[h] = min(provisioned[h], provisioned[h-1]). Hours where "
+        "rps[h] > serving[h] × instance capacity are also flagged as overloaded.",
+    ),
+    (
+        "Storage and data-transfer charges",
+        "Storage (₹2/GB-month) and transfer (₹5/GB) apply to on-demand IaaS, "
+        "reserved IaaS, and PaaS. SaaS (bundled) and on-premise are ₹0. "
+        "Both sets are configurable in config.py.",
+    ),
+)
+
 
 def get_roll_no() -> str:
     return os.environ.get("ROLL_NO", "").strip()

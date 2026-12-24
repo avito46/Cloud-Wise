@@ -11,6 +11,8 @@
     <div class="container header-inner">
       <a class="brand" href="{{ url_for('home') }}">CloudWise</a>
       <nav aria-label="Primary navigation">
+        <a href="{{ url_for('home') }}">Workload</a>
+        <a href="{{ url_for('how_we_decide') }}">How we decide</a>
         <a href="{{ url_for('health') }}">Health JSON</a>
       </nav>
     </div>
@@ -25,5 +27,6 @@
       ABES Cloud rate card is fictional. All costs are simulated and nothing is charged.
     </div>
   </footer>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>
 </html>
